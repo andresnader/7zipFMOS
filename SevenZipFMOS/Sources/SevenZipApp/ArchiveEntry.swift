@@ -2,7 +2,7 @@ import Foundation
 import SevenZipBridge
 
 struct ArchiveEntry: Identifiable, Hashable {
-    let id: UUID = UUID()
+    let id: String   // stable: archive entry paths are unique within one archive
     let path: String
     let size: UInt64
     let compressedSize: UInt64
@@ -25,6 +25,7 @@ struct ArchiveEntry: Identifiable, Hashable {
     }
 
     init(from entry: SZEntry) {
+        id             = entry.path
         path           = entry.path
         size           = entry.size
         compressedSize = entry.compressedSize

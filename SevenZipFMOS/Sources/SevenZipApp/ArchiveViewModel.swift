@@ -28,7 +28,7 @@ final class ArchiveViewModel: ObservableObject {
                 }
                 self?.archive = arc
                 self?.currentArchivePath = url.path
-                self?.entries = (arc?.entries ?? []).map { ArchiveEntry(from: $0) }
+                self?.entries = (self?.archive?.entries ?? []).map { ArchiveEntry(from: $0) }
             }
         }
     }
@@ -41,7 +41,7 @@ final class ArchiveViewModel: ObservableObject {
             var err: NSError? = nil
             let ok = archive.extract(to: destURL.path, progress: { processed, total in
                 let pct = total > 0 ? Double(processed) / Double(total) : 0
-                Task { await self?.updateExtractProgress(pct) }
+                Task(priority: .userInitiated) { await self?.updateExtractProgress(pct) }
                 return true
             }, error: &err)
             await MainActor.run {
