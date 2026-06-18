@@ -19,11 +19,10 @@
 #include "../CPP/7zip/UI/Common/Extract.h"
 #include "../CPP/7zip/UI/Common/Update.h"
 #include "../CPP/7zip/UI/Common/UpdateCallback.h"
-#include "../CPP/7zip/UI/Common/ArchiveExtractCallback.h"
 #include "../CPP/7zip/UI/Common/ArchiveOpenCallback.h"
 #include "../CPP/7zip/UI/Common/EnumDirItems.h"
-#include "../CPP/7zip/UI/Common/ExtractMode.h"
 #include "../CPP/7zip/Common/FileStreams.h"
+#include "../CPP/7zip/IProgress.h"
 
 #include <cstring>
 
@@ -55,6 +54,73 @@ static void ustring_to_utf8(const UString& u, char* buf, size_t buflen) {
     strncpy(buf, a.Ptr(), buflen - 1);
     buf[buflen - 1] = '\0';
 }
+
+// ---- Direct IArchiveExtractCallback implementation (bypasses CArchiveExtractCallback) ----
+// This avoids the null-pointer crash when passing nullptr for IFolderArchiveExtractCallback.
+class CSimpleExtractCallback : public IArchiveExtractCallback, public CMyUnknownImp {
+    IInArchive* _archive;
+    FString     _destDir;
+    CMyComPtr<ISequentialOutStream> _outStream;
+
+public:
+    CSimpleExtractCallback(IInArchive* arc, const FString& destDir)
+        : _archive(arc), _destDir(destDir) {}
+
+    Z7_COM_QI_BEGIN2(IArchiveExtractCallback)
+        Z7_COM_QI_ENTRY(IProgress)
+    Z7_COM_QI_END
+    Z7_COM_ADDREF_RELEASE
+
+    // IProgress
+    Z7_COM7F_IMF(SetTotal(UInt64)) Z7_override { return S_OK; }
+    Z7_COM7F_IMF(SetCompleted(const UInt64 *)) Z7_override { return S_OK; }
+
+    // IArchiveExtractCallback
+    Z7_COM7F_IMF(GetStream(UInt32 index, ISequentialOutStream **outStream, Int32 askExtractMode)) Z7_override {
+        *outStream = nullptr;
+        _outStream.Release();
+        if (askExtractMode != NArchive::NExtract::NAskMode::kExtract) return S_OK;
+
+        NWindows::NCOM::CPropVariant prop;
+
+        // Check if directory entry
+        bool isDir = false;
+        if (_archive->GetProperty(index, kpidIsDir, &prop) == S_OK && prop.vt == VT_BOOL)
+            isDir = (prop.boolVal != VARIANT_FALSE);
+
+        // Get the path within the archive
+        prop.Clear();
+        FString itemPath;
+        if (_archive->GetProperty(index, kpidPath, &prop) == S_OK && prop.vt == VT_BSTR) {
+            itemPath = us2fs(UString(prop.bstrVal));
+        } else {
+            itemPath = FTEXT("extracted_file");
+        }
+
+        FString fullPath = _destDir + itemPath;
+
+        if (isDir) {
+            NWindows::NFile::NDir::CreateComplexDir(fullPath);
+            return S_OK;
+        }
+
+        // Create parent directory
+        FString dirPart;
+        NWindows::NFile::NDir::GetOnlyDirPrefix(fullPath, dirPart);
+        if (!dirPart.IsEmpty())
+            NWindows::NFile::NDir::CreateComplexDir(dirPart);
+
+        COutFileStream* spec = new COutFileStream;
+        CMyComPtr<ISequentialOutStream> fileStream(spec);
+        if (!spec->Create_NEW(fullPath)) return E_FAIL;
+
+        _outStream = fileStream;
+        *outStream = fileStream.Detach();
+        return S_OK;
+    }
+    Z7_COM7F_IMF(PrepareOperation(Int32)) Z7_override { return S_OK; }
+    Z7_COM7F_IMF(SetOperationResult(Int32)) Z7_override { _outStream.Release(); return S_OK; }
+};
 
 // ---- Minimal IOpenCallbackUI stub (pure virtual interface — no COM ref counting) ----
 struct CSimpleOpenCallback: public IOpenCallbackUI
@@ -200,38 +266,12 @@ int sz_extract(sz_archive_t h, const char* dest_dir, sz_progress_fn /*cb*/, void
     FString dest = us2fs(utf8_to_ustring(dest_dir));
     NWindows::NFile::NDir::CreateComplexDir(dest);
 
-    // Ensure output dir ends with separator
     if (!dest.IsEmpty() && dest.Back() != FCHAR_PATH_SEPARATOR)
         dest += FCHAR_PATH_SEPARATOR;
 
-    CExtractNtOptions ntOpts;
-    UStringVector removePathParts;
-
-    CArchiveExtractCallback* extractCallbackSpec = new CArchiveExtractCallback;
-    CMyComPtr<IArchiveExtractCallback> extractCallbackPtr(extractCallbackSpec);
-
-    extractCallbackSpec->InitForMulti(
-        false,                                      // multiArchives
-        NExtract::NPathMode::kFullPaths,
-        NExtract::NOverwriteMode::kOverwrite,
-        NExtract::NZoneIdMode::kNone,
-        false                                       // keepAndReplaceEmptyDirPrefixes
-    );
-
-    extractCallbackSpec->Init(
-        ntOpts,
-        nullptr,               // wildcardCensor
-        h->link.GetArc(),      // CArc*
-        nullptr,               // IFolderArchiveExtractCallback
-        false,                 // stdOutMode
-        false,                 // testMode
-        dest,                  // directoryPath
-        removePathParts,       // removePathParts
-        false,                 // removePartsForAltStreams
-        0                      // packSize
-    );
-
-    HRESULT hr = arc->Extract(nullptr, (UInt32)(Int32)-1, BoolToInt(false), extractCallbackPtr);
+    CSimpleExtractCallback* spec = new CSimpleExtractCallback(arc, dest);
+    CMyComPtr<IArchiveExtractCallback> cb(spec);
+    HRESULT hr = arc->Extract(nullptr, (UInt32)(Int32)-1, BoolToInt(false), cb);
     return (hr == S_OK) ? SZ_OK : SZ_ERR_IO;
 }
 
