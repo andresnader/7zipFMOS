@@ -1,1 +1,304 @@
+// 7zip_api.cpp — C API wrapping 7zip's C++ internals
+// See 7zip_api.h for the public interface.
+
 #include "7zip_api.h"
+
+#include "../CPP/Common/MyWindows.h"
+#include "../CPP/Common/MyString.h"
+#include "../CPP/Common/MyCom.h"
+#include "../CPP/Common/StringConvert.h"
+#include "../CPP/Common/Wildcard.h"
+
+#include "../CPP/Windows/FileDir.h"
+#include "../CPP/Windows/FileName.h"
+#include "../CPP/Windows/PropVariant.h"
+
+#include "../CPP/7zip/Archive/IArchive.h"
+#include "../CPP/7zip/UI/Common/OpenArchive.h"
+#include "../CPP/7zip/UI/Common/LoadCodecs.h"
+#include "../CPP/7zip/UI/Common/Extract.h"
+#include "../CPP/7zip/UI/Common/Update.h"
+#include "../CPP/7zip/UI/Common/UpdateCallback.h"
+#include "../CPP/7zip/UI/Common/ArchiveExtractCallback.h"
+#include "../CPP/7zip/UI/Common/ArchiveOpenCallback.h"
+#include "../CPP/7zip/UI/Common/EnumDirItems.h"
+#include "../CPP/7zip/UI/Common/ExtractMode.h"
+#include "../CPP/7zip/Common/FileStreams.h"
+
+#include <cstring>
+
+// ---- Global codec registry (initialised once) ----
+static CCodecs* g_codecs = nullptr;
+static CObjectVector<COpenType> g_emptyTypes;
+static CIntVector g_emptyExcludedFormats;
+
+static void ensure_codecs() {
+    if (g_codecs) return;
+    g_codecs = new CCodecs;
+    // Z7_STATIC_LINK: formats registered via static initializers
+    g_codecs->Load();
+}
+
+// ---- Private handle ----
+struct sz_archive_impl {
+    CArchiveLink link;
+    UString      arcPath;
+};
+
+// ---- Helpers ----
+static UString utf8_to_ustring(const char* s) {
+    return MultiByteToUnicodeString(s, CP_UTF8);
+}
+
+static void ustring_to_utf8(const UString& u, char* buf, size_t buflen) {
+    AString a = UnicodeStringToMultiByte(u, CP_UTF8);
+    strncpy(buf, a.Ptr(), buflen - 1);
+    buf[buflen - 1] = '\0';
+}
+
+// ---- Minimal IOpenCallbackUI stub (pure virtual interface — no COM ref counting) ----
+struct CSimpleOpenCallback: public IOpenCallbackUI
+{
+    virtual HRESULT Open_CheckBreak() Z7_override { return S_OK; }
+    virtual HRESULT Open_SetTotal(const UInt64 *, const UInt64 *) Z7_override { return S_OK; }
+    virtual HRESULT Open_SetCompleted(const UInt64 *, const UInt64 *) Z7_override { return S_OK; }
+    virtual HRESULT Open_Finished() Z7_override { return S_OK; }
+#ifndef Z7_NO_CRYPTO
+    virtual HRESULT Open_CryptoGetTextPassword(BSTR *) Z7_override { return S_FALSE; }
+#endif
+};
+
+
+// ---- Minimal IUpdateCallbackUI2 stub (pure virtual interfaces — no COM ref counting) ----
+struct CSimpleUpdateCallback: public IUpdateCallbackUI2
+{
+    // IUpdateCallbackUI
+    virtual HRESULT WriteSfx(const wchar_t *, UInt64) Z7_override { return S_OK; }
+    virtual HRESULT SetTotal(UInt64) Z7_override { return S_OK; }
+    virtual HRESULT SetCompleted(const UInt64 *) Z7_override { return S_OK; }
+    virtual HRESULT SetRatioInfo(const UInt64 *, const UInt64 *) Z7_override { return S_OK; }
+    virtual HRESULT CheckBreak() Z7_override { return S_OK; }
+    virtual HRESULT SetNumItems(const CArcToDoStat &) Z7_override { return S_OK; }
+    virtual HRESULT GetStream(const wchar_t *, bool, bool, UInt32) Z7_override { return S_OK; }
+    virtual HRESULT OpenFileError(const FString &, DWORD) Z7_override { return S_OK; }
+    virtual HRESULT ReadingFileError(const FString &, DWORD) Z7_override { return S_OK; }
+    virtual HRESULT SetOperationResult(Int32) Z7_override { return S_OK; }
+    virtual HRESULT ReportExtractResult(Int32, Int32, const wchar_t *) Z7_override { return S_OK; }
+    virtual HRESULT ReportUpdateOperation(UInt32, const wchar_t *, bool) Z7_override { return S_OK; }
+    virtual HRESULT CryptoGetTextPassword2(Int32 *defined, BSTR *) Z7_override {
+        if (defined) *defined = 0;
+        return S_OK;
+    }
+    virtual HRESULT CryptoGetTextPassword(BSTR *) Z7_override { return S_FALSE; }
+    virtual HRESULT ShowDeleteFile(const wchar_t *, bool) Z7_override { return S_OK; }
+
+    // IUpdateCallbackUI2
+    virtual HRESULT OpenResult(const CCodecs *, const CArchiveLink &, const wchar_t *, HRESULT) Z7_override { return S_OK; }
+    virtual HRESULT StartScanning() Z7_override { return S_OK; }
+    virtual HRESULT FinishScanning(const CDirItemsStat &) Z7_override { return S_OK; }
+    virtual HRESULT StartOpenArchive(const wchar_t *) Z7_override { return S_OK; }
+    virtual HRESULT StartArchive(const wchar_t *, bool) Z7_override { return S_OK; }
+    virtual HRESULT FinishArchive(const CFinishArchiveStat &) Z7_override { return S_OK; }
+    virtual HRESULT DeletingAfterArchiving(const FString &, bool) Z7_override { return S_OK; }
+    virtual HRESULT FinishDeletingAfterArchiving() Z7_override { return S_OK; }
+    virtual HRESULT MoveArc_Start(const wchar_t *, const wchar_t *, UInt64, Int32) Z7_override { return S_OK; }
+    virtual HRESULT MoveArc_Progress(UInt64, UInt64) Z7_override { return S_OK; }
+    virtual HRESULT MoveArc_Finish() Z7_override { return S_OK; }
+
+    // IDirItemsCallback
+    virtual HRESULT ScanError(const FString &, DWORD) Z7_override { return S_OK; }
+    virtual HRESULT ScanProgress(const CDirItemsStat &, const FString &, bool) Z7_override { return S_OK; }
+};
+
+
+// ---- C API implementation ----
+
+extern "C" {
+
+int sz_open(const char* path, sz_archive_t* out) {
+    if (!path || !out) return SZ_ERR_PARAM;
+    ensure_codecs();
+
+    sz_archive_impl* impl = new sz_archive_impl();
+    impl->arcPath = utf8_to_ustring(path);
+
+    COpenOptions opts;
+    opts.codecs = g_codecs;
+    opts.types  = &g_emptyTypes;
+#ifndef Z7_SFX
+    opts.props  = nullptr;
+#endif
+    opts.excludedFormats = &g_emptyExcludedFormats;
+    opts.filePath = impl->arcPath;
+
+    CSimpleOpenCallback openCallback;
+    HRESULT hr = impl->link.Open2(opts, &openCallback);
+    if (hr != S_OK || impl->link.Arcs.IsEmpty()) {
+        delete impl;
+        return SZ_ERR_OPEN;
+    }
+
+    *out = impl;
+    return SZ_OK;
+}
+
+int sz_item_count(sz_archive_t h, uint32_t* out) {
+    if (!h || !out) return SZ_ERR_PARAM;
+    IInArchive* arc = h->link.GetArchive();
+    if (!arc) return SZ_ERR_OPEN;
+    UInt32 n = 0;
+    if (arc->GetNumberOfItems(&n) != S_OK) return SZ_ERR_IO;
+    *out = (uint32_t)n;
+    return SZ_OK;
+}
+
+int sz_item_info(sz_archive_t h, uint32_t index, sz_item_info_t* info) {
+    if (!h || !info) return SZ_ERR_PARAM;
+    IInArchive* arc = h->link.GetArchive();
+    if (!arc) return SZ_ERR_OPEN;
+
+    memset(info, 0, sizeof(*info));
+
+    NWindows::NCOM::CPropVariant prop;
+
+    // Path
+    if (arc->GetProperty(index, kpidPath, &prop) == S_OK && prop.vt == VT_BSTR)
+        ustring_to_utf8(prop.bstrVal, info->path, sizeof(info->path));
+
+    // Size
+    prop.Clear();
+    if (arc->GetProperty(index, kpidSize, &prop) == S_OK) {
+        if (prop.vt == VT_UI8)       info->size = prop.uhVal.QuadPart;
+        else if (prop.vt == VT_UI4)  info->size = prop.ulVal;
+    }
+
+    // Compressed size
+    prop.Clear();
+    if (arc->GetProperty(index, kpidPackSize, &prop) == S_OK) {
+        if (prop.vt == VT_UI8)       info->compressed = prop.uhVal.QuadPart;
+        else if (prop.vt == VT_UI4)  info->compressed = prop.ulVal;
+    }
+
+    // CRC
+    prop.Clear();
+    if (arc->GetProperty(index, kpidCRC, &prop) == S_OK && prop.vt == VT_UI4)
+        info->crc = prop.ulVal;
+
+    // IsDir
+    prop.Clear();
+    if (arc->GetProperty(index, kpidIsDir, &prop) == S_OK && prop.vt == VT_BOOL)
+        info->is_dir = (prop.boolVal != VARIANT_FALSE) ? 1 : 0;
+
+    return SZ_OK;
+}
+
+int sz_extract(sz_archive_t h, const char* dest_dir, sz_progress_fn /*cb*/, void* /*ctx*/) {
+    if (!h || !dest_dir) return SZ_ERR_PARAM;
+    IInArchive* arc = h->link.GetArchive();
+    if (!arc) return SZ_ERR_OPEN;
+
+    FString dest = us2fs(utf8_to_ustring(dest_dir));
+    NWindows::NFile::NDir::CreateComplexDir(dest);
+
+    // Ensure output dir ends with separator
+    if (!dest.IsEmpty() && dest.Back() != FCHAR_PATH_SEPARATOR)
+        dest += FCHAR_PATH_SEPARATOR;
+
+    CExtractNtOptions ntOpts;
+    UStringVector removePathParts;
+
+    CArchiveExtractCallback* extractCallbackSpec = new CArchiveExtractCallback;
+    CMyComPtr<IArchiveExtractCallback> extractCallbackPtr(extractCallbackSpec);
+
+    extractCallbackSpec->InitForMulti(
+        false,                                      // multiArchives
+        NExtract::NPathMode::kFullPaths,
+        NExtract::NOverwriteMode::kOverwrite,
+        NExtract::NZoneIdMode::kNone,
+        false                                       // keepAndReplaceEmptyDirPrefixes
+    );
+
+    extractCallbackSpec->Init(
+        ntOpts,
+        nullptr,               // wildcardCensor
+        h->link.GetArc(),      // CArc*
+        nullptr,               // IFolderArchiveExtractCallback
+        false,                 // stdOutMode
+        false,                 // testMode
+        dest,                  // directoryPath
+        removePathParts,       // removePathParts
+        false,                 // removePartsForAltStreams
+        0                      // packSize
+    );
+
+    HRESULT hr = arc->Extract(nullptr, (UInt32)(Int32)-1, BoolToInt(false), extractCallbackPtr);
+    return (hr == S_OK) ? SZ_OK : SZ_ERR_IO;
+}
+
+void sz_close(sz_archive_t h) {
+    if (h) {
+        h->link.Close();
+        delete h;
+    }
+}
+
+int sz_compress(const char** paths, int count, const char* out_path,
+                const char* fmt, sz_progress_fn /*cb*/, void* /*ctx*/) {
+    if (!paths || count <= 0 || !out_path) return SZ_ERR_PARAM;
+    ensure_codecs();
+
+    UString arcPath = utf8_to_ustring(out_path);
+    const char* fmtStr = fmt ? fmt : "7z";
+    UString formatName = utf8_to_ustring(fmtStr);
+
+    // Find the format by name
+    int formatIndex = g_codecs->FindOutFormatFromName(formatName);
+    if (formatIndex < 0) return SZ_ERR_FORMAT;
+
+    // Set up the wildcard censor with paths to compress
+    NWildcard::CCensor censor;
+    for (int i = 0; i < count; i++) {
+        censor.AddPreItem_NoWildcard(utf8_to_ustring(paths[i]));
+    }
+
+    // Set up update options
+    CObjectVector<COpenType> types;
+    CUpdateOptions updateOpts;
+
+    // Set format
+    updateOpts.MethodMode.Type.FormatIndex = formatIndex;
+    updateOpts.MethodMode.Type_Defined = true;
+    updateOpts.SetActionCommand_Add();
+
+    CUpdateErrorInfo errorInfo;
+    CSimpleUpdateCallback callbackSpec;
+
+    HRESULT hr = UpdateArchive(
+        g_codecs,
+        types,
+        arcPath,
+        censor,
+        updateOpts,
+        errorInfo,
+        nullptr,          // IOpenCallbackUI — no existing archive
+        &callbackSpec,
+        true              // needSetPath
+    );
+
+    return (hr == S_OK) ? SZ_OK : SZ_ERR_IO;
+}
+
+const char* sz_error_str(int code) {
+    switch (code) {
+        case SZ_OK:           return "ok";
+        case SZ_ERR_OPEN:     return "could not open archive";
+        case SZ_ERR_PASSWORD: return "wrong or missing password";
+        case SZ_ERR_IO:       return "i/o error";
+        case SZ_ERR_FORMAT:   return "unsupported format";
+        case SZ_ERR_MEM:      return "out of memory";
+        case SZ_ERR_PARAM:    return "invalid parameter";
+        default:              return "unknown error";
+    }
+}
+
+} // extern "C"

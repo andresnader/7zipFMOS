@@ -37,6 +37,7 @@ vpath %.cpp \
   $(SRC)/CPP/7zip/Common \
   $(SRC)/CPP/7zip/UI/Common \
   $(SRC)/CPP/7zip/Archive \
+  $(SRC)/CPP/7zip/Archive/Common \
   $(SRC)/CPP/7zip/Archive/7z \
   $(SRC)/CPP/7zip/Archive/Zip \
   $(SRC)/CPP/7zip/Archive/Tar \
@@ -101,7 +102,28 @@ C_OBJS = \
   $(O)/XzCrc64Opt.o \
   $(O)/XzDec.o \
   $(O)/XzEnc.o \
-  $(O)/XzIn.o
+  $(O)/XzIn.o \
+  $(O)/Bcj2.o \
+  $(O)/Bcj2Enc.o \
+  $(O)/Blake2s.o \
+  $(O)/BwtSort.o \
+  $(O)/HuffEnc.o \
+  $(O)/Lzma2Dec.o \
+  $(O)/Lzma2DecMt.o \
+  $(O)/Lzma2Enc.o \
+  $(O)/Md5.o \
+  $(O)/MtCoder.o \
+  $(O)/MtDec.o \
+  $(O)/Sha1.o \
+  $(O)/Sha1Opt.o \
+  $(O)/Sha3.o \
+  $(O)/Sort.o \
+  $(O)/SwapBytes.o \
+  $(O)/Xz.o \
+  $(O)/Xxh64.o \
+  $(O)/7zArcIn.o \
+  $(O)/Ppmd7aDec.o \
+  $(O)/ZstdDec.o
 
 # CPP Common objects
 # Note: MyWindows.cpp lives in CPP/Common/ (not CPP/Windows/)
@@ -142,6 +164,7 @@ WIN_OBJS = \
   $(O)/PropVariant.o \
   $(O)/PropVariantConv.o \
   $(O)/PropVariantUtils.o \
+  $(O)/Synchronization.o \
   $(O)/System.o \
   $(O)/TimeUtils.o
 
@@ -152,11 +175,19 @@ ZIP_COMMON_OBJS = \
   $(O)/FilePathAutoRename.o \
   $(O)/FileStreams.o \
   $(O)/FilterCoder.o \
+  $(O)/InBuffer.o \
+  $(O)/InOutTempBuffer.o \
   $(O)/LimitedStreams.o \
+  $(O)/LockedStream.o \
+  $(O)/MemBlocks.o \
   $(O)/MethodId.o \
   $(O)/MethodProps.o \
   $(O)/MultiOutStream.o \
+  $(O)/OffsetStream.o \
+  $(O)/OutBuffer.o \
+  $(O)/OutMemStream.o \
   $(O)/ProgressMt.o \
+  $(O)/ProgressUtils.o \
   $(O)/PropId.o \
   $(O)/StreamBinder.o \
   $(O)/StreamObjects.o \
@@ -185,7 +216,6 @@ UI_COMMON_OBJS = \
   $(O)/UpdateProduce.o
 
 # Compressors
-# BZip2Decoder, BZip2Encoder, BZip2Register, BZip2Crc are in CPP/7zip/Compress/
 COMPRESS_OBJS = \
   $(O)/Bcj2Coder.o \
   $(O)/Bcj2Register.o \
@@ -210,23 +240,65 @@ COMPRESS_OBJS = \
   $(O)/LzmaDecoder.o \
   $(O)/LzmaEncoder.o \
   $(O)/LzmaRegister.o \
+  $(O)/LzOutWindow.o \
   $(O)/PpmdDecoder.o \
   $(O)/PpmdEncoder.o \
   $(O)/PpmdRegister.o \
+  $(O)/Rar1Decoder.o \
+  $(O)/Rar2Decoder.o \
+  $(O)/Rar3Decoder.o \
+  $(O)/Rar3Vm.o \
+  $(O)/Rar5Decoder.o \
+  $(O)/RarCodecsRegister.o \
+  $(O)/ImplodeDecoder.o \
+  $(O)/ImplodeHuffmanDecoder.o \
+  $(O)/LzfseDecoder.o \
+  $(O)/PpmdZip.o \
+  $(O)/ShrinkDecoder.o \
+  $(O)/XzDecoder.o \
+  $(O)/XzEncoder.o \
   $(O)/ZDecoder.o \
   $(O)/ZlibDecoder.o \
-  $(O)/ZlibEncoder.o
+  $(O)/ZlibEncoder.o \
+  $(O)/ZstdDecoder.o
 
 # Crypto
 CRYPTO_OBJS = \
   $(O)/7zAes.o \
   $(O)/7zAesRegister.o \
+  $(O)/HmacSha1.o \
+  $(O)/HmacSha256.o \
   $(O)/MyAes.o \
   $(O)/MyAesReg.o \
+  $(O)/Pbkdf2HmacSha1.o \
   $(O)/RandGen.o \
+  $(O)/Rar20Crypto.o \
+  $(O)/Rar5Aes.o \
+  $(O)/RarAes.o \
   $(O)/WzAes.o \
   $(O)/ZipCrypto.o \
   $(O)/ZipStrong.o
+
+# Archive common helpers (FindSignature, DummyOutStream, OutStreamWithCRC, etc.)
+ARC_COMMON_OBJS = \
+  $(O)/CoderMixer2.o \
+  $(O)/DummyOutStream.o \
+  $(O)/FindSignature.o \
+  $(O)/HandlerOut.o \
+  $(O)/InStreamWithCRC.o \
+  $(O)/ItemNameUtils.o \
+  $(O)/MultiStream.o \
+  $(O)/OutStreamWithCRC.o \
+  $(O)/ParseProperties.o
+
+# 7z archive sub-objects (7z subdirectory)
+ARC_7Z_OBJS = \
+  $(O)/7zCompressionMode.o \
+  $(O)/7zDecode.o \
+  $(O)/7zEncode.o \
+  $(O)/7zExtract.o \
+  $(O)/7zFolderInStream.o \
+  $(O)/7zSpecStream.o
 
 # Archive format handlers
 # Notes:
@@ -243,6 +315,7 @@ ARC_OBJS = \
   $(O)/7zProperties.o \
   $(O)/7zRegister.o \
   $(O)/7zUpdate.o \
+  $(O)/ZipAddCommon.o \
   $(O)/ZipHandler.o \
   $(O)/ZipHandlerOut.o \
   $(O)/ZipIn.o \
@@ -260,11 +333,20 @@ ARC_OBJS = \
   $(O)/GzHandler.o \
   $(O)/Bz2Handler.o \
   $(O)/XzHandler.o \
-  $(O)/RarHandler.o
+  $(O)/RarHandler.o \
+  $(O)/Rar5Handler.o
 
 # Our C API bridge object (source in lib7zip/ dir, found via vpath ".")
 API_OBJS = \
-  $(O)/7zip_api.o
+  $(O)/7zip_api.o \
+  $(O)/GuidDefs.o
+
+# Additional Windows + 7zip/Common objects needed at link time
+EXTRA_OBJS = \
+  $(O)/DLL.o \
+  $(O)/ErrorMsg.o \
+  $(O)/FileLink.o \
+  $(O)/ProgressUtils.o
 
 OBJS = \
   $(C_OBJS) \
@@ -274,8 +356,11 @@ OBJS = \
   $(UI_COMMON_OBJS) \
   $(COMPRESS_OBJS) \
   $(CRYPTO_OBJS) \
+  $(ARC_COMMON_OBJS) \
+  $(ARC_7Z_OBJS) \
   $(ARC_OBJS) \
   $(API_OBJS) \
+  $(EXTRA_OBJS) \
   $(O)/LzmaDecOpt.o
 
 all: $(LIB_OUT)
