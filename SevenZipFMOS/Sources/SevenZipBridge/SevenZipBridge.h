@@ -1,0 +1,42 @@
+#import <Foundation/Foundation.h>
+
+NS_ASSUME_NONNULL_BEGIN
+
+// Progress block: processed and total bytes. Return YES to continue, NO to cancel.
+typedef BOOL (^SZProgressBlock)(uint64_t processed, uint64_t total);
+
+@interface SZEntry : NSObject
+@property (readonly) NSString* path;
+@property (readonly) uint64_t  size;
+@property (readonly) uint64_t  compressedSize;
+@property (readonly) uint32_t  crc;
+@property (readonly) BOOL      isDirectory;
+@end
+
+@interface SZArchive : NSObject
+
+// Returns nil and sets error on failure.
+- (nullable instancetype)initWithPath:(NSString*)path error:(NSError**)error;
+
+// All entries in the archive (populated at init).
+@property (readonly) NSArray<SZEntry*>* entries;
+
+// The path this archive was opened from.
+@property (readonly) NSString* path;
+
+// Extract all entries to destDir. progress may be nil.
+- (BOOL)extractTo:(NSString*)destDir
+         progress:(nullable SZProgressBlock)progress
+            error:(NSError**)error;
+
+// Compress files/dirs into a new archive at outPath.
+// format: @"7z", @"zip", @"tar", @"gzip", @"bzip2", @"xz"
++ (BOOL)compress:(NSArray<NSString*>*)paths
+              to:(NSString*)outPath
+          format:(NSString*)format
+        progress:(nullable SZProgressBlock)progress
+           error:(NSError**)error;
+
+@end
+
+NS_ASSUME_NONNULL_END
