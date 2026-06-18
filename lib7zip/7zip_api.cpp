@@ -55,8 +55,38 @@ static void ustring_to_utf8(const UString& u, char* buf, size_t buflen) {
     buf[buflen - 1] = '\0';
 }
 
+// ---- Zip-Slip prevention: strip ".." and absolute-path components ----
+// An archive entry whose stored path is "../../evil" could escape _destDir.
+// This function splits the raw path and rebuilds it, silently dropping any
+// component that is "..", ".", or empty, and never prepending a separator
+// (so absolute paths become relative automatically).
+static FString SanitizeArchivePath(const FString& raw) {
+    FString safe;
+    FString component;
+    const unsigned len = raw.Len();
+    for (unsigned i = 0; i <= len; i++) {
+        const FChar c = (i < len) ? raw[i] : FCHAR_PATH_SEPARATOR;
+        const bool isSep = (i == len)
+            || c == FCHAR_PATH_SEPARATOR
+            || c == (FChar)'/'
+            || c == (FChar)'\\';
+        if (isSep) {
+            if (!component.IsEmpty()
+                    && component != FTEXT("..")
+                    && component != FTEXT(".")) {
+                if (!safe.IsEmpty()) safe += FCHAR_PATH_SEPARATOR;
+                safe += component;
+            }
+            component.Empty();
+        } else {
+            component += raw[i];
+        }
+    }
+    return safe;
+}
+
 // ---- Direct IArchiveExtractCallback implementation (bypasses CArchiveExtractCallback) ----
-// This avoids the null-pointer crash when passing nullptr for IFolderArchiveExtractCallback.
+// Avoids the null-pointer crash when passing nullptr for IFolderArchiveExtractCallback.
 class CSimpleExtractCallback : public IArchiveExtractCallback, public CMyUnknownImp {
     IInArchive* _archive;
     FString     _destDir;
@@ -88,14 +118,13 @@ public:
         if (_archive->GetProperty(index, kpidIsDir, &prop) == S_OK && prop.vt == VT_BOOL)
             isDir = (prop.boolVal != VARIANT_FALSE);
 
-        // Get the path within the archive
+        // Get the path within the archive and sanitize against Zip-Slip traversal.
         prop.Clear();
         FString itemPath;
         if (_archive->GetProperty(index, kpidPath, &prop) == S_OK && prop.vt == VT_BSTR) {
-            itemPath = us2fs(UString(prop.bstrVal));
-        } else {
-            itemPath = FTEXT("extracted_file");
+            itemPath = SanitizeArchivePath(us2fs(UString(prop.bstrVal)));
         }
+        if (itemPath.IsEmpty()) itemPath = FTEXT("extracted_file");
 
         FString fullPath = _destDir + itemPath;
 
