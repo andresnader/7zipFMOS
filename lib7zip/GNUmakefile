@@ -337,6 +337,7 @@ ARC_OBJS = \
   $(O)/Rar5Handler.o
 
 # Our C API bridge object (source in lib7zip/ dir, found via vpath ".")
+# GuidDefs.cpp compiled with INITGUID to emit all IID_I* constant definitions
 API_OBJS = \
   $(O)/7zip_api.o \
   $(O)/GuidDefs.o
@@ -345,8 +346,7 @@ API_OBJS = \
 EXTRA_OBJS = \
   $(O)/DLL.o \
   $(O)/ErrorMsg.o \
-  $(O)/FileLink.o \
-  $(O)/ProgressUtils.o
+  $(O)/FileLink.o
 
 OBJS = \
   $(C_OBJS) \
