@@ -1,5 +1,4 @@
 module SevenZipBridge {
     umbrella header "SevenZipBridge.h"
     export *
-    link library "7zip_static"
 }
