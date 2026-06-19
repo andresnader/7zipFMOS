@@ -68,6 +68,14 @@ final class ArchiveViewModel: ObservableObject {
 
     func clearError() { errorMessage = nil }
 
+    func close() {
+        archive = nil
+        entries = []
+        currentArchivePath = nil
+        extractProgress = 0
+        compressProgress = 0
+    }
+
     private func updateExtractProgress(_ value: Double) {
         extractProgress = value
     }
