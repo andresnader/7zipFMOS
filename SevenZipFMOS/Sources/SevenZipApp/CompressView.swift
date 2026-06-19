@@ -9,8 +9,20 @@ struct CompressView: View {
     @State private var format = "7z"
     @State private var isCompressing = false
     @State private var done = false
+    @State private var level: Int = 5
+    @State private var password: String = ""
+    @State private var confirmPassword: String = ""
 
     private let formats = ["7z", "zip", "tar", "gzip", "bzip2", "xz"]
+    private let levelOptions: [(label: String, value: Int)] = [
+        ("Store",    0),
+        ("Fastest",  1),
+        ("Fast",     3),
+        ("Normal",   5),
+        ("Maximum",  7),
+        ("Ultra",    9),
+    ]
+    private let passwordFormats: Set<String> = ["7z", "zip"]
     private let formatExtensions = ["7z": "7z", "zip": "zip", "tar": "tar",
                                     "gzip": "gz", "bzip2": "bz2", "xz": "xz"]
 
@@ -46,6 +58,34 @@ struct CompressView: View {
                 }
                 .pickerStyle(.segmented)
                 .frame(maxWidth: 320)
+            }
+
+            HStack {
+                Text("Level:")
+                Picker("Level", selection: $level) {
+                    ForEach(levelOptions, id: \.value) { opt in
+                        Text(opt.label).tag(opt.value)
+                    }
+                }
+                .pickerStyle(.segmented)
+                .frame(maxWidth: 360)
+            }
+
+            if passwordFormats.contains(format) {
+                GroupBox("Encryption (AES-256)") {
+                    VStack(alignment: .leading, spacing: 8) {
+                        SecureField("Password", text: $password)
+                            .textFieldStyle(.roundedBorder)
+                        SecureField("Confirm password", text: $confirmPassword)
+                            .textFieldStyle(.roundedBorder)
+                        if !password.isEmpty && password != confirmPassword {
+                            Text("Passwords do not match")
+                                .font(.caption)
+                                .foregroundStyle(.red)
+                        }
+                    }
+                    .padding(4)
+                }
             }
 
             HStack {
@@ -93,14 +133,18 @@ struct CompressView: View {
                     done = false
                     vm.compressProgress = 0   // clear any stale progress from prior run
                     vm.clearError()
-                    vm.compress(urls: selectedFiles, to: out, format: format)
+                    vm.compress(urls: selectedFiles, to: out, format: format,
+                                level: level, password: password)
                 }
                 .buttonStyle(.borderedProminent)
-                .disabled(selectedFiles.isEmpty || outputURL == nil || isCompressing)
+                .disabled(
+                    selectedFiles.isEmpty || outputURL == nil || isCompressing ||
+                    (passwordFormats.contains(format) && !password.isEmpty && password != confirmPassword)
+                )
             }
         }
         .padding(20)
-        .frame(width: 480, height: 400)
+        .frame(width: 480, height: 520)
         .onChange(of: vm.compressProgress) { progress in
             if progress >= 1.0 && isCompressing {
                 isCompressing = false
