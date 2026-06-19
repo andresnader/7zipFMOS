@@ -16,7 +16,7 @@ typedef BOOL (^SZProgressBlock)(uint64_t processed, uint64_t total);
 @interface SZArchive : NSObject
 
 // Returns nil and sets error on failure.
-- (nullable instancetype)initWithPath:(NSString*)path error:(NSError**)error;
+- (nullable instancetype)initWithPath:(NSString*)path error:(NSError**)error NS_SWIFT_NOTHROW;
 
 // All entries in the archive (populated at init).
 @property (readonly) NSArray<SZEntry*>* entries;
@@ -27,7 +27,7 @@ typedef BOOL (^SZProgressBlock)(uint64_t processed, uint64_t total);
 // Extract all entries to destDir. progress may be nil.
 - (BOOL)extractTo:(NSString*)destDir
          progress:(nullable SZProgressBlock)progress
-            error:(NSError**)error;
+            error:(NSError**)error NS_SWIFT_NOTHROW;
 
 // Compress files/dirs into a new archive at outPath.
 // format: @"7z", @"zip", @"tar", @"gzip", @"bzip2", @"xz"
@@ -35,7 +35,7 @@ typedef BOOL (^SZProgressBlock)(uint64_t processed, uint64_t total);
               to:(NSString*)outPath
           format:(NSString*)format
         progress:(nullable SZProgressBlock)progress
-           error:(NSError**)error;
+           error:(NSError**)error NS_SWIFT_NOTHROW;
 
 @end
 
