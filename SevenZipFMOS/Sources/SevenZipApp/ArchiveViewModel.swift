@@ -17,18 +17,13 @@ final class ArchiveViewModel: ObservableObject {
     func open(url: URL) {
         isLoading = true
         errorMessage = nil
-        Task.detached(priority: .userInitiated) { [weak self] in
-            let arc = SZArchive(path: url.path, error: nil)
-            await MainActor.run {
-                self?.isLoading = false
-                guard let arc else {
-                    self?.errorMessage = "Unable to open archive."
-                    return
-                }
-                self?.archive = arc
-                self?.currentArchivePath = url.path
-                self?.entries = (self?.archive?.entries ?? []).map { ArchiveEntry(from: $0) }
-            }
+        let path = url.path
+        let openTask = Task.detached(priority: .userInitiated) {
+            SZArchive(path: path, error: nil)
+        }
+        Task { [weak self] in
+            let archive = await openTask.value
+            self?.finishOpening(archive, path: path)
         }
     }
 
@@ -51,13 +46,17 @@ final class ArchiveViewModel: ObservableObject {
     }
 
     // Compress files/dirs.
-    func compress(urls: [URL], to destURL: URL, format: String) {
+    func compress(urls: [URL], to destURL: URL, format: String,
+                  level: Int = 5, password: String = "") {
         compressProgress = 0
         let paths = urls.map(\.path)
         Task.detached(priority: .userInitiated) { [weak self] in
             var err: NSError? = nil
             let ok = SZArchive.compress(paths, to: destURL.path,
-                                        format: format, progress: nil, error: &err)
+                                        format: format,
+                                        level: Int32(level),
+                                        password: password.isEmpty ? nil : password,
+                                        progress: nil, error: &err)
             await MainActor.run {
                 self?.compressProgress = ok ? 1.0 : 0
                 if let err { self?.errorMessage = err.localizedDescription }
@@ -73,6 +72,17 @@ final class ArchiveViewModel: ObservableObject {
         currentArchivePath = nil
         extractProgress = 0
         compressProgress = 0
+    }
+
+    private func finishOpening(_ archive: SZArchive?, path: String) {
+        isLoading = false
+        guard let archive else {
+            errorMessage = "Unable to open archive."
+            return
+        }
+        self.archive = archive
+        currentArchivePath = path
+        entries = archive.entries.map { ArchiveEntry(from: $0) }
     }
 
     private func updateExtractProgress(_ value: Double) {

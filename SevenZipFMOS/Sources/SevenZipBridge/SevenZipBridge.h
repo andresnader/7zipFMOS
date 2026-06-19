@@ -31,9 +31,13 @@ typedef BOOL (^SZProgressBlock)(uint64_t processed, uint64_t total);
 
 // Compress files/dirs into a new archive at outPath.
 // format: @"7z", @"zip", @"tar", @"gzip", @"bzip2", @"xz"
+// level: 0=store 1=fastest 3=fast 5=normal 7=maximum 9=ultra (-1=default)
+// password: nil or @"" means no encryption (only 7z and zip support it)
 + (BOOL)compress:(NSArray<NSString*>*)paths
               to:(NSString*)outPath
           format:(NSString*)format
+           level:(int)level
+        password:(nullable NSString*)password
         progress:(nullable SZProgressBlock)progress
            error:(NSError**)error NS_SWIFT_NOTHROW;
 

@@ -97,18 +97,36 @@ static NSError* sz_make_error(int code) {
 + (BOOL)compress:(NSArray<NSString*>*)paths
               to:(NSString*)outPath
           format:(NSString*)format
+           level:(int)level
+        password:(nullable NSString*)password
         progress:(nullable SZProgressBlock)progress
            error:(NSError**)error {
+    NSUInteger n = paths.count;
+    if (n == 0) {
+        if (error) *error = [NSError errorWithDomain:@"SZError" code:SZ_ERR_PARAM
+                                            userInfo:@{NSLocalizedDescriptionKey: @"No files to compress"}];
+        return NO;
+    }
 
-    std::vector<const char*> cPaths;
-    cPaths.reserve(paths.count);
-    for (NSString* p in paths) cPaths.push_back(p.UTF8String);
+    std::vector<const char*> cPaths(n);
+    for (NSUInteger i = 0; i < n; i++)
+        cPaths[i] = paths[i].UTF8String;
 
-    int r = sz_compress(cPaths.data(), (int)cPaths.size(),
-                        outPath.UTF8String, format.UTF8String,
-                        NULL, NULL);
-    if (r != SZ_OK && error) *error = sz_make_error(r);
-    return r == SZ_OK;
+    const char* pwd = (password.length > 0) ? password.UTF8String : nullptr;
+
+    int rc = sz_compress(cPaths.data(), (int)n,
+                         outPath.UTF8String,
+                         format.UTF8String,
+                         level,
+                         pwd,
+                         nullptr, nullptr);
+    if (rc != SZ_OK) {
+        if (error) *error = [NSError errorWithDomain:@"SZError" code:rc
+                                            userInfo:@{NSLocalizedDescriptionKey:
+                                                @(sz_error_str(rc))}];
+        return NO;
+    }
+    return YES;
 }
 
 @end
