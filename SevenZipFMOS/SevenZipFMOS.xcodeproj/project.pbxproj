@@ -6,10 +6,30 @@
 	objectVersion = 77;
 	objects = {
 
+/* Begin PBXBuildFile section */
+		00E78F7784C3F98BE5CC3437 /* ExtractView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB56BA4C3A543BB7D50B8FF1 /* ExtractView.swift */; };
+		1A17F86A91E028930B95DC5F /* ArchiveView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AF48018CB62E471E8912DCE3 /* ArchiveView.swift */; };
+		3014D00A8F51D1F36760C95B /* SevenZipFMOSApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1C98258C51984756CC0BE06B /* SevenZipFMOSApp.swift */; };
+		69E5395BEA070FDBDD1F3979 /* CompressView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9CE2679DD945483A8B641616 /* CompressView.swift */; };
+		81945523C81E9FCD337483FE /* ArchiveViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEE2E70C15B8B36814BC6AE2 /* ArchiveViewModel.swift */; };
+		82675BBF67363B58423529D9 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 79E7BF8FED9CA5A20217EB51 /* ContentView.swift */; };
+		832E246671ADB60973A91927 /* SevenZipBridge.mm in Sources */ = {isa = PBXBuildFile; fileRef = 5B24F8DE7BB3C7D43DC57AC2 /* SevenZipBridge.mm */; };
+		DC9A9475B78E679D9202F685 /* ArchiveEntry.swift in Sources */ = {isa = PBXBuildFile; fileRef = 865FDA48E0AAF88765976043 /* ArchiveEntry.swift */; };
+/* End PBXBuildFile section */
+
 /* Begin PBXFileReference section */
+		1C98258C51984756CC0BE06B /* SevenZipFMOSApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SevenZipFMOSApp.swift; sourceTree = "<group>"; };
 		31193300787ED73A0E4063A7 /* SevenZipFMOS.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = SevenZipFMOS.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		5B24F8DE7BB3C7D43DC57AC2 /* SevenZipBridge.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = SevenZipBridge.mm; sourceTree = "<group>"; };
+		79E7BF8FED9CA5A20217EB51 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
+		865FDA48E0AAF88765976043 /* ArchiveEntry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArchiveEntry.swift; sourceTree = "<group>"; };
+		9CE2679DD945483A8B641616 /* CompressView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompressView.swift; sourceTree = "<group>"; };
+		AB56BA4C3A543BB7D50B8FF1 /* ExtractView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExtractView.swift; sourceTree = "<group>"; };
+		AF48018CB62E471E8912DCE3 /* ArchiveView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArchiveView.swift; sourceTree = "<group>"; };
 		CECD892464BD22D31BFEDAA3 /* .gitkeep */ = {isa = PBXFileReference; path = .gitkeep; sourceTree = "<group>"; };
+		DA26A824956D709FBED91EA9 /* SevenZipBridge.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = SevenZipBridge.h; sourceTree = "<group>"; };
 		EE52FB61AE80F5B6EC900864 /* module.modulemap */ = {isa = PBXFileReference; lastKnownFileType = "sourcecode.module-map"; path = module.modulemap; sourceTree = "<group>"; };
+		FEE2E70C15B8B36814BC6AE2 /* ArchiveViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArchiveViewModel.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXGroup section */
@@ -33,6 +53,13 @@
 			isa = PBXGroup;
 			children = (
 				CECD892464BD22D31BFEDAA3 /* .gitkeep */,
+				865FDA48E0AAF88765976043 /* ArchiveEntry.swift */,
+				AF48018CB62E471E8912DCE3 /* ArchiveView.swift */,
+				FEE2E70C15B8B36814BC6AE2 /* ArchiveViewModel.swift */,
+				9CE2679DD945483A8B641616 /* CompressView.swift */,
+				79E7BF8FED9CA5A20217EB51 /* ContentView.swift */,
+				AB56BA4C3A543BB7D50B8FF1 /* ExtractView.swift */,
+				1C98258C51984756CC0BE06B /* SevenZipFMOSApp.swift */,
 			);
 			path = SevenZipApp;
 			sourceTree = "<group>";
@@ -50,6 +77,8 @@
 			isa = PBXGroup;
 			children = (
 				EE52FB61AE80F5B6EC900864 /* module.modulemap */,
+				DA26A824956D709FBED91EA9 /* SevenZipBridge.h */,
+				5B24F8DE7BB3C7D43DC57AC2 /* SevenZipBridge.mm */,
 			);
 			path = SevenZipBridge;
 			sourceTree = "<group>";
@@ -119,10 +148,11 @@
 			outputFileListPaths = (
 			);
 			outputPaths = (
+				"${SRCROOT}/../lib7zip/b/m_arm64/lib7zip_static.a",
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/bash;
-			shellScript = "\"${SRCROOT}/scripts/build_lib.sh\"";
+			shellScript = "set -e\nmake -C \"${SRCROOT}/../lib7zip\" -f GNUmakefile -j$(sysctl -n hw.logicalcpu)\n";
 		};
 /* End PBXShellScriptBuildPhase section */
 
@@ -131,6 +161,14 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				DC9A9475B78E679D9202F685 /* ArchiveEntry.swift in Sources */,
+				1A17F86A91E028930B95DC5F /* ArchiveView.swift in Sources */,
+				81945523C81E9FCD337483FE /* ArchiveViewModel.swift in Sources */,
+				69E5395BEA070FDBDD1F3979 /* CompressView.swift in Sources */,
+				82675BBF67363B58423529D9 /* ContentView.swift in Sources */,
+				00E78F7784C3F98BE5CC3437 /* ExtractView.swift in Sources */,
+				832E246671ADB60973A91927 /* SevenZipBridge.mm in Sources */,
+				3014D00A8F51D1F36760C95B /* SevenZipFMOSApp.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

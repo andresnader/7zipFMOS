@@ -37,7 +37,11 @@ targets:
     preBuildScripts:
       - name: "Build lib7zip_static.a"
         shell: /bin/bash
-        script: "\"${SRCROOT}/scripts/build_lib.sh\""
+        script: |
+          set -e
+          make -C "${SRCROOT}/../lib7zip" -f GNUmakefile -j$(sysctl -n hw.logicalcpu)
+        outputFiles:
+          - "${SRCROOT}/../lib7zip/b/m_arm64/lib7zip_static.a"
     entitlements:
       path: Resources/SevenZipFMOS.entitlements
       properties:
