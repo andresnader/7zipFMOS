@@ -74,6 +74,13 @@ struct CompressView: View {
                     .foregroundStyle(.green)
             }
 
+            if let err = vm.errorMessage, !isCompressing {
+                Label(err, systemImage: "exclamationmark.triangle.fill")
+                    .foregroundStyle(.red)
+                    .font(.caption)
+                    .lineLimit(2)
+            }
+
             Spacer()
 
             HStack {
@@ -84,6 +91,8 @@ struct CompressView: View {
                     guard let out = outputURL, !selectedFiles.isEmpty else { return }
                     isCompressing = true
                     done = false
+                    vm.compressProgress = 0   // clear any stale progress from prior run
+                    vm.clearError()
                     vm.compress(urls: selectedFiles, to: out, format: format)
                 }
                 .buttonStyle(.borderedProminent)
