@@ -1,5 +1,5 @@
 #import "SevenZipBridge.h"
-#include "../../lib7zip/7zip_api.h"
+#include "../../../lib7zip/7zip_api.h"
 #include <vector>
 #include <cstring>
 

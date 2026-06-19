@@ -10,12 +10,14 @@ CC         = clang
 CXX        = clang++
 AR         = ar
 MY_ARCH    = -arch arm64
+DEPLOYMENT_TARGET ?= 13.0
+MIN_VERSION_FLAGS = -mmacosx-version-min=$(DEPLOYMENT_TARGET)
 
 # Source root (one level up from lib7zip/)
 SRC        = ..
 
 # Base compiler flags
-CFLAGS_BASE = $(MY_ARCH) -O2 \
+CFLAGS_BASE = $(MY_ARCH) $(MIN_VERSION_FLAGS) -O2 \
   -fvisibility=hidden \
   -D_FILE_OFFSET_BITS=64 \
   -DZ7_STATIC_LINK \
@@ -60,7 +62,7 @@ $(O)/%.o: %.cpp
 # arm64 ASM (LzmaDec optimised path)
 $(O)/%.o: %.S
 	@mkdir -p $(O)
-	$(CC) $(MY_ARCH) -c -o $@ $<
+	$(CC) $(MY_ARCH) $(MIN_VERSION_FLAGS) -c -o $@ $<
 
 # -------------------------------------------------------
 # C objects (7zip C core)

@@ -18,12 +18,11 @@ final class ArchiveViewModel: ObservableObject {
         isLoading = true
         errorMessage = nil
         Task.detached(priority: .userInitiated) { [weak self] in
-            var err: NSError? = nil
-            let arc = SZArchive(path: url.path, error: &err)
+            let arc = SZArchive(path: url.path, error: nil)
             await MainActor.run {
                 self?.isLoading = false
-                if let err {
-                    self?.errorMessage = err.localizedDescription
+                guard let arc else {
+                    self?.errorMessage = "Unable to open archive."
                     return
                 }
                 self?.archive = arc
