@@ -32,6 +32,9 @@ targets:
         HEADER_SEARCH_PATHS:
           - "$(SRCROOT)/../lib7zip"
           - "$(SRCROOT)/../CPP"
+          - "$(SRCROOT)/Sources/SevenZipBridge"
+        SWIFT_INCLUDE_PATHS:
+          - "$(SRCROOT)/Sources/SevenZipBridge"
         SWIFT_OBJC_BRIDGING_HEADER: ""
         LD_RUNPATH_SEARCH_PATHS: "@executable_path/../Frameworks"
     preBuildScripts:

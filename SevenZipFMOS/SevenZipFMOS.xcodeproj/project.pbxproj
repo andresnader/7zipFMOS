@@ -249,6 +249,7 @@
 				HEADER_SEARCH_PATHS = (
 					"$(SRCROOT)/../lib7zip",
 					"$(SRCROOT)/../CPP",
+					"$(SRCROOT)/Sources/SevenZipBridge",
 				);
 				INFOPLIST_FILE = Resources/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = "@executable_path/../Frameworks";
@@ -259,6 +260,9 @@
 				PRODUCT_BUNDLE_IDENTIFIER = com.andresnader.SevenZipFMOS;
 				PRODUCT_NAME = SevenZipFMOS;
 				SDKROOT = macosx;
+				SWIFT_INCLUDE_PATHS = (
+					"$(SRCROOT)/Sources/SevenZipBridge",
+				);
 				SWIFT_OBJC_BRIDGING_HEADER = "";
 			};
 			name = Release;
@@ -330,6 +334,7 @@
 				HEADER_SEARCH_PATHS = (
 					"$(SRCROOT)/../lib7zip",
 					"$(SRCROOT)/../CPP",
+					"$(SRCROOT)/Sources/SevenZipBridge",
 				);
 				INFOPLIST_FILE = Resources/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = "@executable_path/../Frameworks";
@@ -340,6 +345,9 @@
 				PRODUCT_BUNDLE_IDENTIFIER = com.andresnader.SevenZipFMOS;
 				PRODUCT_NAME = SevenZipFMOS;
 				SDKROOT = macosx;
+				SWIFT_INCLUDE_PATHS = (
+					"$(SRCROOT)/Sources/SevenZipBridge",
+				);
 				SWIFT_OBJC_BRIDGING_HEADER = "";
 			};
 			name = Debug;
