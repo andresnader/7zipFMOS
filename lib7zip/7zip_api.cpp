@@ -21,8 +21,10 @@
 #include "../CPP/7zip/UI/Common/UpdateCallback.h"
 #include "../CPP/7zip/UI/Common/ArchiveOpenCallback.h"
 #include "../CPP/7zip/UI/Common/EnumDirItems.h"
+#include "../CPP/7zip/UI/Common/Property.h"
 #include "../CPP/7zip/Common/FileStreams.h"
 #include "../CPP/7zip/IProgress.h"
+#include "../CPP/Common/IntToString.h"
 
 #include <cstring>
 
@@ -167,6 +169,9 @@ struct CSimpleOpenCallback: public IOpenCallbackUI
 // ---- Minimal IUpdateCallbackUI2 stub (pure virtual interfaces — no COM ref counting) ----
 struct CSimpleUpdateCallback: public IUpdateCallbackUI2
 {
+    UString Password;
+    bool    PasswordDefined = false;
+
     // IUpdateCallbackUI
     virtual HRESULT WriteSfx(const wchar_t *, UInt64) Z7_override { return S_OK; }
     virtual HRESULT SetTotal(UInt64) Z7_override { return S_OK; }
@@ -180,11 +185,15 @@ struct CSimpleUpdateCallback: public IUpdateCallbackUI2
     virtual HRESULT SetOperationResult(Int32) Z7_override { return S_OK; }
     virtual HRESULT ReportExtractResult(Int32, Int32, const wchar_t *) Z7_override { return S_OK; }
     virtual HRESULT ReportUpdateOperation(UInt32, const wchar_t *, bool) Z7_override { return S_OK; }
-    virtual HRESULT CryptoGetTextPassword2(Int32 *defined, BSTR *) Z7_override {
-        if (defined) *defined = 0;
+    virtual HRESULT CryptoGetTextPassword2(Int32 *defined, BSTR *password) Z7_override {
+        if (defined) *defined = PasswordDefined ? 1 : 0;
+        if (password) *password = PasswordDefined ? SysAllocString(Password.Ptr()) : nullptr;
         return S_OK;
     }
-    virtual HRESULT CryptoGetTextPassword(BSTR *) Z7_override { return S_FALSE; }
+    virtual HRESULT CryptoGetTextPassword(BSTR *password) Z7_override {
+        if (password) *password = PasswordDefined ? SysAllocString(Password.Ptr()) : nullptr;
+        return PasswordDefined ? S_OK : S_FALSE;
+    }
     virtual HRESULT ShowDeleteFile(const wchar_t *, bool) Z7_override { return S_OK; }
 
     // IUpdateCallbackUI2
@@ -324,7 +333,8 @@ void sz_close(sz_archive_t h) {
 }
 
 int sz_compress(const char** paths, int count, const char* out_path,
-                const char* fmt, sz_progress_fn /*cb*/, void* /*ctx*/) {
+                const char* fmt, int level, const char* password,
+                sz_progress_fn /*cb*/, void* /*ctx*/) {
     if (!paths || count <= 0 || !out_path) return SZ_ERR_PARAM;
     try {
         ensure_codecs();
@@ -333,28 +343,40 @@ int sz_compress(const char** paths, int count, const char* out_path,
         const char* fmtStr = fmt ? fmt : "7z";
         UString formatName = utf8_to_ustring(fmtStr);
 
-        // Find the format by name
         int formatIndex = g_codecs->FindOutFormatFromName(formatName);
         if (formatIndex < 0) return SZ_ERR_FORMAT;
 
-        // Set up the wildcard censor with paths to compress
         NWildcard::CCensor censor;
         for (int i = 0; i < count; i++) {
             if (!paths[i]) return SZ_ERR_PARAM;
             censor.AddPreItem_NoWildcard(utf8_to_ustring(paths[i]));
         }
 
-        // Set up update options
         CObjectVector<COpenType> types;
         CUpdateOptions updateOpts;
-
-        // Set format
         updateOpts.MethodMode.Type.FormatIndex = formatIndex;
         updateOpts.MethodMode.Type_Defined = true;
         updateOpts.SetActionCommand_Add();
 
+        // Compression level: set property "x" (same as CLI -mx=N)
+        if (level >= 0 && level <= 9) {
+            CProperty prop;
+            prop.Name = UString(L"x");
+            wchar_t buf[4];
+            ConvertUInt32ToString((UInt32)level, buf);
+            prop.Value = UString(buf);
+            updateOpts.MethodMode.Properties.Add(prop);
+        }
+
+        // Password — delivered only via callback; CUpdateOptions has no password field
+        const bool hasPassword = password && password[0] != '\0';
+
         CUpdateErrorInfo errorInfo;
         CSimpleUpdateCallback callbackSpec;
+        if (hasPassword) {
+            callbackSpec.Password = utf8_to_ustring(password);
+            callbackSpec.PasswordDefined = true;
+        }
 
         HRESULT hr = UpdateArchive(
             g_codecs,
@@ -363,9 +385,9 @@ int sz_compress(const char** paths, int count, const char* out_path,
             censor,
             updateOpts,
             errorInfo,
-            nullptr,          // IOpenCallbackUI — no existing archive
+            nullptr,
             &callbackSpec,
-            true              // needSetPath
+            true
         );
 
         return (hr == S_OK) ? SZ_OK : SZ_ERR_IO;

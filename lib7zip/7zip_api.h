@@ -52,8 +52,11 @@ void sz_close(sz_archive_t h);
 
 // Compress `count` file/dir paths into `out_path`.
 // fmt: "7z", "zip", "tar", "gzip", "bzip2", "xz"  (NULL defaults to "7z")
+// level: 0=store 1=fastest 3=fast 5=normal 7=maximum 9=ultra (-1=format default)
+// password: UTF-8; NULL or "" means no encryption (only 7z and zip support it)
 int sz_compress(const char** paths, int count, const char* out_path,
-                const char* fmt, sz_progress_fn cb, void* ctx);
+                const char* fmt, int level, const char* password,
+                sz_progress_fn cb, void* ctx);
 
 // Human-readable error string for a result code.
 const char* sz_error_str(int code);
