@@ -89,9 +89,14 @@ static FString SanitizeArchivePath(const FString& raw) {
 
 // ---- Direct IArchiveExtractCallback implementation (bypasses CArchiveExtractCallback) ----
 // Avoids the null-pointer crash when passing nullptr for IFolderArchiveExtractCallback.
-class CSimpleExtractCallback : public IArchiveExtractCallback, public CMyUnknownImp {
+class CSimpleExtractCallback
+    : public IArchiveExtractCallback
+    , public ICryptoGetTextPassword
+    , public CMyUnknownImp {
     IInArchive* _archive;
     FString     _destDir;
+    UString     _password;
+    bool        _passwordDefined = false;
     CMyComPtr<ISequentialOutStream> _outStream;
 
 public:
@@ -100,6 +105,7 @@ public:
 
     Z7_COM_QI_BEGIN2(IArchiveExtractCallback)
         Z7_COM_QI_ENTRY(IProgress)
+        Z7_COM_QI_ENTRY(ICryptoGetTextPassword)
     Z7_COM_QI_END
     Z7_COM_ADDREF_RELEASE
 
@@ -151,6 +157,18 @@ public:
     }
     Z7_COM7F_IMF(PrepareOperation(Int32)) Z7_override { return S_OK; }
     Z7_COM7F_IMF(SetOperationResult(Int32)) Z7_override { _outStream.Release(); return S_OK; }
+
+    // ICryptoGetTextPassword — supplies the password for encrypted entries.
+    Z7_COM7F_IMF(CryptoGetTextPassword(BSTR *password)) Z7_override {
+        if (password) *password = _passwordDefined ? SysAllocString(_password.Ptr()) : nullptr;
+        return _passwordDefined ? S_OK : S_FALSE;
+    }
+
+public:
+    void SetPassword(const UString& pwd, bool defined) {
+        _password = pwd;
+        _passwordDefined = defined;
+    }
 };
 
 // ---- Minimal IOpenCallbackUI stub (pure virtual interface — no COM ref counting) ----
@@ -306,7 +324,8 @@ int sz_item_info(sz_archive_t h, uint32_t index, sz_item_info_t* info) {
     } catch (...) { return SZ_ERR_IO; }
 }
 
-int sz_extract(sz_archive_t h, const char* dest_dir, sz_progress_fn /*cb*/, void* /*ctx*/) {
+int sz_extract(sz_archive_t h, const char* dest_dir, const char* password,
+               sz_progress_fn /*cb*/, void* /*ctx*/) {
     if (!h || !dest_dir) return SZ_ERR_PARAM;
     try {
         IInArchive* arc = h->link.GetArchive();
@@ -319,8 +338,14 @@ int sz_extract(sz_archive_t h, const char* dest_dir, sz_progress_fn /*cb*/, void
             dest += FCHAR_PATH_SEPARATOR;
 
         CSimpleExtractCallback* spec = new CSimpleExtractCallback(arc, dest);
+        const bool hasPassword = password && password[0] != '\0';
+        if (hasPassword)
+            spec->SetPassword(utf8_to_ustring(password), true);
+
         CMyComPtr<IArchiveExtractCallback> cb(spec);
         HRESULT hr = arc->Extract(nullptr, (UInt32)(Int32)-1, BoolToInt(false), cb);
+        // Wrong password surfaces as E_FAIL/E_INVALIDARG from the codec layer.
+        if (hr == E_FAIL || hr == E_INVALIDARG || hr == S_FALSE) return SZ_ERR_PASSWORD;
         return (hr == S_OK) ? SZ_OK : SZ_ERR_IO;
     } catch (...) { return SZ_ERR_IO; }
 }

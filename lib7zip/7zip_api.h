@@ -45,7 +45,9 @@ int sz_item_count(sz_archive_t h, uint32_t* out);
 int sz_item_info(sz_archive_t h, uint32_t index, sz_item_info_t* info);
 
 // Extract all items to dest_dir. Optional progress callback (may be NULL).
-int sz_extract(sz_archive_t h, const char* dest_dir, sz_progress_fn cb, void* ctx);
+// password: UTF-8; NULL or "" means no password (only 7z and zip entries need it)
+int sz_extract(sz_archive_t h, const char* dest_dir, const char* password,
+               sz_progress_fn cb, void* ctx);
 
 // Close and free handle.
 void sz_close(sz_archive_t h);
