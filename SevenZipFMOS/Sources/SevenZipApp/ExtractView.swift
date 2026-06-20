@@ -6,6 +6,7 @@ struct ExtractView: View {
     @State private var destURL: URL? = nil
     @State private var isExtracting = false
     @State private var done = false
+    @State private var password: String = ""
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -24,6 +25,12 @@ struct ExtractView: View {
             }
             .padding(8)
             .background(.quaternary, in: RoundedRectangle(cornerRadius: 8))
+
+            GroupBox("Password (if encrypted)") {
+                SecureField("Password", text: $password)
+                    .textFieldStyle(.roundedBorder)
+                    .padding(4)
+            }
 
             if isExtracting {
                 VStack(alignment: .leading, spacing: 4) {
@@ -49,19 +56,28 @@ struct ExtractView: View {
                     guard let dest = destURL else { return }
                     isExtracting = true
                     done = false
-                    vm.extract(to: dest)
+                    vm.extract(to: dest, password: password)
                 }
                 .buttonStyle(.borderedProminent)
                 .disabled(destURL == nil || isExtracting)
             }
         }
         .padding(20)
-        .frame(width: 440, height: 220)
+        .frame(width: 440, height: 320)
         // React to progress reaching 1.0 (success)
         .onChange(of: vm.extractProgress) { progress in
             if progress >= 1.0 && isExtracting {
                 isExtracting = false
                 done = true
+                // Reveal the destination folder in Finder so the user can see what was extracted.
+                if let dest = destURL {
+                    NSWorkspace.shared.activateFileViewerSelecting([dest])
+                }
+                // Auto-close after a short delay so the user sees the confirmation.
+                Task { @MainActor in
+                    try? await Task.sleep(nanoseconds: 1_200_000_000)
+                    if done { dismiss() }
+                }
             }
         }
         // React to an error while extracting

@@ -72,6 +72,7 @@ static NSError* sz_make_error(int code) {
 - (NSString*)path             { return _path; }
 
 - (BOOL)extractTo:(NSString*)destDir
+         password:(nullable NSString*)password
          progress:(nullable SZProgressBlock)progress
             error:(NSError**)error {
 
@@ -89,7 +90,8 @@ static NSError* sz_make_error(int code) {
         };
     }
 
-    int r = sz_extract(_handle, destDir.UTF8String, fn, progress ? &ctx : NULL);
+    const char* pwd = (password.length > 0) ? password.UTF8String : nullptr;
+    int r = sz_extract(_handle, destDir.UTF8String, pwd, fn, progress ? &ctx : NULL);
     if (r != SZ_OK && error) *error = sz_make_error(r);
     return r == SZ_OK;
 }

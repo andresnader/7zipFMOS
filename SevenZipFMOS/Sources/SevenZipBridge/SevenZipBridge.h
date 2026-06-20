@@ -25,7 +25,9 @@ typedef BOOL (^SZProgressBlock)(uint64_t processed, uint64_t total);
 @property (readonly) NSString* path;
 
 // Extract all entries to destDir. progress may be nil.
+// password: nil or @"" means no password (only 7z and zip entries need it)
 - (BOOL)extractTo:(NSString*)destDir
+         password:(nullable NSString*)password
          progress:(nullable SZProgressBlock)progress
             error:(NSError**)error NS_SWIFT_NOTHROW;
 

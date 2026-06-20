@@ -28,12 +28,13 @@ final class ArchiveViewModel: ObservableObject {
     }
 
     // Extract to destination folder.
-    func extract(to destURL: URL) {
+    func extract(to destURL: URL, password: String = "") {
         guard let archive else { errorMessage = "No archive open."; return }
         extractProgress = 0
+        let pwd = password.isEmpty ? nil : password
         Task.detached(priority: .userInitiated) { [weak self] in
             var err: NSError? = nil
-            let ok = archive.extract(to: destURL.path, progress: { processed, total in
+            let ok = archive.extract(to: destURL.path, password: pwd, progress: { processed, total in
                 let pct = total > 0 ? Double(processed) / Double(total) : 0
                 Task(priority: .userInitiated) { await self?.updateExtractProgress(pct) }
                 return true
