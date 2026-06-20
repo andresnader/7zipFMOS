@@ -4,7 +4,9 @@
 <plist version="1.0">
 <dict>
   <key>CFBundleName</key>
-  <string>7-Zip FMOS</string>
+  <string>ZevenZip</string>
+  <key>CFBundleDisplayName</key>
+  <string>ZevenZip</string>
   <key>CFBundleIdentifier</key>
   <string>com.andresnader.SevenZipFMOS</string>
   <key>CFBundleVersion</key>
@@ -15,6 +17,8 @@
   <string>APPL</string>
   <key>CFBundleExecutable</key>
   <string>$(EXECUTABLE_NAME)</string>
+  <key>CFBundleIconName</key>
+  <string>AppIcon</string>
   <key>NSPrincipalClass</key>
   <string>NSApplication</string>
   <key>NSHighResolutionCapable</key>

@@ -14,20 +14,24 @@
 		81945523C81E9FCD337483FE /* ArchiveViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEE2E70C15B8B36814BC6AE2 /* ArchiveViewModel.swift */; };
 		82675BBF67363B58423529D9 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 79E7BF8FED9CA5A20217EB51 /* ContentView.swift */; };
 		832E246671ADB60973A91927 /* SevenZipBridge.mm in Sources */ = {isa = PBXBuildFile; fileRef = 5B24F8DE7BB3C7D43DC57AC2 /* SevenZipBridge.mm */; };
+		9E7D7E1382224E9083B46EA4 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 6D338665C9A445A8A6E2F39D /* Assets.xcassets */; };
 		DC9A9475B78E679D9202F685 /* ArchiveEntry.swift in Sources */ = {isa = PBXBuildFile; fileRef = 865FDA48E0AAF88765976043 /* ArchiveEntry.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
 		1C98258C51984756CC0BE06B /* SevenZipFMOSApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SevenZipFMOSApp.swift; sourceTree = "<group>"; };
-		31193300787ED73A0E4063A7 /* SevenZipFMOS.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = SevenZipFMOS.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		31193300787ED73A0E4063A7 /* ZevenZip.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = ZevenZip.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		5B24F8DE7BB3C7D43DC57AC2 /* SevenZipBridge.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = SevenZipBridge.mm; sourceTree = "<group>"; };
+		6D338665C9A445A8A6E2F39D /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		79E7BF8FED9CA5A20217EB51 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
 		865FDA48E0AAF88765976043 /* ArchiveEntry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArchiveEntry.swift; sourceTree = "<group>"; };
 		9CE2679DD945483A8B641616 /* CompressView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompressView.swift; sourceTree = "<group>"; };
 		AB56BA4C3A543BB7D50B8FF1 /* ExtractView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExtractView.swift; sourceTree = "<group>"; };
 		AF48018CB62E471E8912DCE3 /* ArchiveView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArchiveView.swift; sourceTree = "<group>"; };
+		C473F02F8FD74C4D922FBE9E /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		CECD892464BD22D31BFEDAA3 /* .gitkeep */ = {isa = PBXFileReference; lastKnownFileType = text; path = .gitkeep; sourceTree = "<group>"; };
 		DA26A824956D709FBED91EA9 /* SevenZipBridge.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = SevenZipBridge.h; sourceTree = "<group>"; };
+		E87A59EE865A4212A7A96534 /* SevenZipFMOS.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = SevenZipFMOS.entitlements; sourceTree = "<group>"; };
 		EE52FB61AE80F5B6EC900864 /* module.modulemap */ = {isa = PBXFileReference; lastKnownFileType = "sourcecode.module-map"; path = module.modulemap; sourceTree = "<group>"; };
 		FEE2E70C15B8B36814BC6AE2 /* ArchiveViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArchiveViewModel.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -36,15 +40,26 @@
 		1CA3444A69F1E488780CF9E7 = {
 			isa = PBXGroup;
 			children = (
+				4EE6D6D6606C475286D7B80A /* Resources */,
 				C25BBF2162E688FAEBB48CFC /* Sources */,
 				8515077EDBD3FE3BB360AEB7 /* Products */,
 			);
 			sourceTree = "<group>";
 		};
+		4EE6D6D6606C475286D7B80A /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				6D338665C9A445A8A6E2F39D /* Assets.xcassets */,
+				C473F02F8FD74C4D922FBE9E /* Info.plist */,
+				E87A59EE865A4212A7A96534 /* SevenZipFMOS.entitlements */,
+			);
+			path = Resources;
+			sourceTree = "<group>";
+		};
 		8515077EDBD3FE3BB360AEB7 /* Products */ = {
 			isa = PBXGroup;
 			children = (
-				31193300787ED73A0E4063A7 /* SevenZipFMOS.app */,
+				31193300787ED73A0E4063A7 /* ZevenZip.app */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -92,6 +107,7 @@
 			buildPhases = (
 				153A98E15914287A92C7D522 /* Build lib7zip_static.a */,
 				E12B588957C4AF3C283FD0B2 /* Sources */,
+				3BB58A24653343B7B6FA91E5 /* Resources */,
 			);
 			buildRules = (
 			);
@@ -101,7 +117,7 @@
 			packageProductDependencies = (
 			);
 			productName = SevenZipFMOS;
-			productReference = 31193300787ED73A0E4063A7 /* SevenZipFMOS.app */;
+			productReference = 31193300787ED73A0E4063A7 /* ZevenZip.app */;
 			productType = "com.apple.product-type.application";
 		};
 /* End PBXNativeTarget section */
@@ -131,6 +147,17 @@
 			);
 		};
 /* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		3BB58A24653343B7B6FA91E5 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				9E7D7E1382224E9083B46EA4 /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
 
 /* Begin PBXShellScriptBuildPhase section */
 		153A98E15914287A92C7D522 /* Build lib7zip_static.a */ = {
@@ -266,7 +293,7 @@
 					"-Wl,-force_load,$(SRCROOT)/../lib7zip/b/m_arm64/lib7zip_static.a",
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = com.andresnader.SevenZipFMOS;
-				PRODUCT_NAME = SevenZipFMOS;
+				PRODUCT_NAME = ZevenZip;
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				SDKROOT = macosx;
 				SWIFT_INCLUDE_PATHS = "$(SRCROOT)/Sources/SevenZipBridge";
@@ -360,7 +387,7 @@
 					"-Wl,-force_load,$(SRCROOT)/../lib7zip/b/m_arm64/lib7zip_static.a",
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = com.andresnader.SevenZipFMOS;
-				PRODUCT_NAME = SevenZipFMOS;
+				PRODUCT_NAME = ZevenZip;
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				SDKROOT = macosx;
 				SWIFT_INCLUDE_PATHS = "$(SRCROOT)/Sources/SevenZipBridge";
